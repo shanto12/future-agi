@@ -43,6 +43,7 @@ import axios, { endpoints } from "src/utils/axios";
 import { Events, PropertyName, trackEvent } from "src/utils/Mixpanel";
 import DocumentDatapointCard from "../../../common/DocumentDatapointCard";
 import StatusCellRenderer from "./StatusCellRenderer";
+import { resolveGridRowIndex, refreshRowHighlight } from "./rowHighlightSync";
 import LoadingOverlay from "src/components/loading-screen/LoadingOverlayDataPointDataset";
 import { OutputTypes } from "src/sections/common/DevelopCellRenderer/CellRenderers/cellRendererHelper";
 import AnnotationSidebarContent from "src/components/traceDetailDrawer/AnnotationSidebarContent";
@@ -468,11 +469,17 @@ const DatapointDrawerChild = () => {
       const nextIndex = datapoint.index + 1;
       if (rows?.[nextIndex] && rows[nextIndex]?.rowData) {
         const rowData = rows[nextIndex]?.rowData;
+        const targetIndex = resolveGridRowIndex(
+          gridApi.current,
+          rows[nextIndex]?.id,
+          nextIndex,
+        );
         setDatapoint({
-          index: nextIndex,
+          index: targetIndex,
           rowData: rowData,
           valueInfos: rows[nextIndex]?.rowData?.valueInfos,
         });
+        refreshRowHighlight(gridApi.current, datapoint.index, targetIndex);
         if (evalOpen) {
           const column = allColumns.find(
             (i) => i?.col?.sourceId === evalOpen?.evalMetricId,
@@ -494,11 +501,17 @@ const DatapointDrawerChild = () => {
           const nextCellData = newCellData?.data?.result?.[nextId];
 
           if (nextCellData) {
+            const targetIndex = resolveGridRowIndex(
+              gridApi.current,
+              nextId,
+              nextIndex,
+            );
             setDatapoint({
-              index: nextIndex,
+              index: targetIndex,
               rowData: nextCellData,
               valueInfos: nextCellData?.valueInfos,
             });
+            refreshRowHighlight(gridApi.current, datapoint.index, targetIndex);
             setRows((prev) => {
               const newRows = [...prev];
               newRows[nextIndex] = {
@@ -554,11 +567,17 @@ const DatapointDrawerChild = () => {
               id: nextId,
             };
           }
+          const targetIndex = resolveGridRowIndex(
+            gridApi.current,
+            nextId,
+            nextIndex,
+          );
           setDatapoint({
-            index: nextIndex,
+            index: targetIndex,
             rowData: nextCellData,
             valueInfos: nextCellData?.valueInfos,
           });
+          refreshRowHighlight(gridApi.current, datapoint.index, targetIndex);
           if (evalOpen) {
             const column = allColumns.find(
               (i) => i?.col?.sourceId === evalOpen?.evalMetricId,
@@ -575,12 +594,19 @@ const DatapointDrawerChild = () => {
         setRows(mergedRows);
       }
     } else if (direction === "previous") {
-      const rowData = rows[datapoint.index - 1].rowData;
+      const previousIndex = datapoint.index - 1;
+      const rowData = rows[previousIndex].rowData;
+      const targetIndex = resolveGridRowIndex(
+        gridApi.current,
+        rows[previousIndex]?.id,
+        previousIndex,
+      );
       setDatapoint({
-        index: datapoint.index - 1,
+        index: targetIndex,
         rowData,
-        valueInfos: rows[datapoint.index - 1]?.rowData?.valueInfos,
+        valueInfos: rows[previousIndex]?.rowData?.valueInfos,
       });
+      refreshRowHighlight(gridApi.current, datapoint.index, targetIndex);
       if (evalOpen) {
         const column = allColumns.find(
           (i) => i?.col?.sourceId === evalOpen?.evalMetricId,

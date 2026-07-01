@@ -585,7 +585,12 @@ const DevelopDataV2 = ({ datasetId, viewOptions }) => {
   const setEditCell = useEditCellStoreShallow((s) => s.setEditCell);
   const performedClicks = useRef(0);
   const clickTimeout = useRef(null);
-  const activeDatapoint = useDatapointDrawerStoreShallow((s) => s.datapoint);
+  // Subscribe so the grid re-renders when the drawer's datapoint changes
+  // (this is what applies the active-row highlight on row click). The value
+  // itself is read imperatively in getRowClass so the targeted redrawRows()
+  // calls made by DatapointDrawerV2 on Prev/Next navigation always evaluate
+  // against the fresh index, not a stale render closure.
+  useDatapointDrawerStoreShallow((s) => s.datapoint);
   const isProcessingSyntheticData = useRef(false);
   const { processingComplete, setProcessingComplete } = useDatasetOriginStore();
   const overlayTimeoutRef = useRef(null);
@@ -1342,7 +1347,8 @@ const DevelopDataV2 = ({ datasetId, viewOptions }) => {
                     }, 0);
                   }}
                   getRowClass={(params) =>
-                    params.node.rowIndex === activeDatapoint?.index
+                    params.node.rowIndex ===
+                    useDatapointDrawerStore.getState().datapoint?.index
                       ? "active-row"
                       : ""
                   }
