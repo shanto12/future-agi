@@ -13,6 +13,7 @@ import {
 import Iconify from "../../iconify";
 import PropTypes from "prop-types";
 import { useQuery } from "@tanstack/react-query";
+import { useParams } from "react-router";
 import axios, { endpoints } from "src/utils/axios";
 import AddExistingDataset from "./AddExistingDataset";
 import AddNewDataset from "./AddNewDataset";
@@ -39,6 +40,14 @@ const AddDataset = ({
 
   const theme = useTheme();
 
+  // The observation-span-fields lookup is scoped to the active project by the
+  // backend (its URL carries no project id), so the React Query cache key must
+  // include the project id. Without it, the first project's field list is
+  // served from cache for every other project, and "Add to dataset" builds a
+  // mapping_config against fields that don't exist in the current project.
+  const { projectId, observeId } = useParams();
+  const projectIdToUse = projectId || observeId;
+
   const { data: availableDatasets = [] } = useQuery({
     queryKey: ["datasets"],
     queryFn: () =>
@@ -50,7 +59,7 @@ const AddDataset = ({
   });
 
   const { data: observationFields = EMPTY_ARRAY } = useQuery({
-    queryKey: ["observationFields"],
+    queryKey: ["observationFields", projectIdToUse],
     queryFn: () =>
       axios
         .get(endpoints.project.getObservationSpanField)
